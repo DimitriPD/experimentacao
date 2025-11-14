@@ -1,0 +1,285 @@
+# ============================================================
+# Execução em Lote - Experimento DyLin + CoverUp
+# ============================================================
+# Este script executa o experimento em todos os 30 repositórios
+# e consolida os resultados em arquivos CSV para análise.
+# ============================================================
+
+param(
+    [int]$StartFrom = 1,
+    [int]$EndAt = 30,
+    [int]$Replicas = 3,
+    [string]$ApiKey = $env:OPENAI_API_KEY
+)
+
+# Configurações
+$ReposFile = "repos.txt"
+$ResultsDir = "batch_results"
+$ConsolidatedCSV = "$ResultsDir/consolidated_results.csv"
+$SummaryCSV = "$ResultsDir/summary_statistics.csv"
+$LogDir = "$ResultsDir/logs"
+
+# Criar diretórios
+New-Item -ItemType Directory -Force -Path $ResultsDir | Out-Null
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+
+# Verificar API key
+if (-not $ApiKey) {
+    Write-Host "❌ ERRO: OPENAI_API_KEY não configurada!" -ForegroundColor Red
+    Write-Host "Execute: `$env:OPENAI_API_KEY = 'sua-chave'" -ForegroundColor Yellow
+    exit 1
+}
+
+# Ler lista de repositórios
+$repos = Get-Content $ReposFile | Where-Object { $_ -match "^https://" }
+$totalRepos = $repos.Count
+
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host "  EXPERIMENTO DYLIN + COVERUP - EXECUÇÃO EM LOTE" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "📊 Total de repositórios: $totalRepos" -ForegroundColor Green
+Write-Host "🔁 Réplicas por repositório: $Replicas" -ForegroundColor Green
+Write-Host "🎯 Executando: $StartFrom a $EndAt" -ForegroundColor Green
+Write-Host "📁 Resultados em: $ResultsDir" -ForegroundColor Green
+Write-Host ""
+Write-Host "⏱️  Tempo estimado: $([math]::Round(($EndAt - $StartFrom + 1) * $Replicas * 15 / 60, 1)) horas" -ForegroundColor Yellow
+Write-Host ""
+
+# Inicializar CSV consolidado
+$csvHeaders = "repo_id,repo_name,replica,baseline_vulnerabilities,coverup_vulnerabilities,delta_vulnerabilities,baseline_coverage,coverup_coverage,delta_coverage,baseline_time_sec,coverup_time_sec,coverup_generated_tests,timestamp,success"
+$csvHeaders | Out-File -FilePath $ConsolidatedCSV -Encoding UTF8
+
+# Função para extrair nome do repositório
+function Get-RepoName {
+    param([string]$url)
+    if ($url -match "github\.com/([^/]+)/([^/]+)") {
+        return "$($matches[1])_$($matches[2])"
+    }
+    return "unknown"
+}
+
+# Função para processar summary.json
+function Parse-SummaryJson {
+    param(
+        [string]$jsonPath,
+        [int]$repoId,
+        [string]$repoName,
+        [int]$replica
+    )
+    
+    try {
+        $summary = Get-Content $jsonPath -Raw | ConvertFrom-Json
+        
+        $baseline_vuln = if ($summary.baseline.vulnerabilities) { $summary.baseline.vulnerabilities } else { 0 }
+        $coverup_vuln = if ($summary.coverup.vulnerabilities) { $summary.coverup.vulnerabilities } else { 0 }
+        $delta_vuln = $coverup_vuln - $baseline_vuln
+        
+        $baseline_cov = if ($summary.baseline.coverage) { $summary.baseline.coverage } else { "N/A" }
+        $coverup_cov = if ($summary.coverup.coverage) { $summary.coverup.coverage } else { "N/A" }
+        
+        if ($baseline_cov -ne "N/A" -and $coverup_cov -ne "N/A") {
+            $delta_cov = [math]::Round($coverup_cov - $baseline_cov, 2)
+        } else {
+            $delta_cov = "N/A"
+        }
+        
+        $baseline_time = if ($summary.baseline.time_seconds) { $summary.baseline.time_seconds } else { 0 }
+        $coverup_time = if ($summary.coverup.time_seconds) { $summary.coverup.time_seconds } else { 0 }
+        
+        $generated_tests = if ($summary.coverup.generated_tests) { $summary.coverup.generated_tests } else { 0 }
+        
+        $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+        
+        $csvLine = "$repoId,$repoName,$replica,$baseline_vuln,$coverup_vuln,$delta_vuln,$baseline_cov,$coverup_cov,$delta_cov,$baseline_time,$coverup_time,$generated_tests,$timestamp,true"
+        
+        return $csvLine
+    }
+    catch {
+        $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+        $csvLine = "$repoId,$repoName,$replica,0,0,0,N/A,N/A,N/A,0,0,0,$timestamp,false"
+        Write-Host "  ⚠️  Erro ao processar summary.json: $_" -ForegroundColor Yellow
+        return $csvLine
+    }
+}
+
+# Loop principal
+$currentRepo = 0
+$successCount = 0
+$failCount = 0
+
+foreach ($repoUrl in $repos) {
+    $currentRepo++
+    
+    # Pular se fora do intervalo
+    if ($currentRepo -lt $StartFrom -or $currentRepo -gt $EndAt) {
+        continue
+    }
+    
+    $repoName = Get-RepoName -url $repoUrl
+    
+    Write-Host "============================================================" -ForegroundColor Cyan
+    Write-Host "[$currentRepo/$totalRepos] $repoName" -ForegroundColor Cyan
+    Write-Host "URL: $repoUrl" -ForegroundColor Gray
+    Write-Host "============================================================" -ForegroundColor Cyan
+    
+    # Executar réplicas
+    for ($replica = 1; $replica -le $Replicas; $replica++) {
+        Write-Host ""
+        Write-Host "  🔄 Réplica $replica/$Replicas" -ForegroundColor Green
+        
+        $logFile = "$LogDir/${repoName}_replica${replica}_$(Get-Date -Format 'yyyyMMdd_HHmmss').log"
+        
+        try {
+            # Executar experimento
+            $startTime = Get-Date
+            
+            Write-Host "  ⏳ Executando..." -ForegroundColor Yellow
+            
+            docker run --rm `
+                -e OPENAI_API_KEY=$ApiKey `
+                dylin-coverup `
+                $repoUrl `
+                2>&1 | Tee-Object -FilePath $logFile
+            
+            $exitCode = $LASTEXITCODE
+            $endTime = Get-Date
+            $duration = [math]::Round(($endTime - $startTime).TotalMinutes, 1)
+            
+            if ($exitCode -eq 0) {
+                Write-Host "  ✅ Concluído em $duration minutos" -ForegroundColor Green
+                $successCount++
+                
+                # Extrair summary.json do container (se disponível)
+                # Como o container é --rm, vamos tentar extrair do log
+                $summaryMatch = Select-String -Path $logFile -Pattern "summary\.json" -Context 0,50
+                
+                if ($summaryMatch) {
+                    # Tentar extrair dados do log
+                    $baselineVulnMatch = Select-String -Path $logFile -Pattern "Achados DyLin baseline: (\d+)"
+                    $coverupVulnMatch = Select-String -Path $logFile -Pattern "Achados DyLin \+ CoverUp: (\d+)"
+                    $baselineCovMatch = Select-String -Path $logFile -Pattern 'Cobertura baseline: ([\d\.]+)%'
+                    $coverupCovMatch = Select-String -Path $logFile -Pattern 'Cobertura pos-CoverUp: ([\d\.]+)%'
+                    $baselineTimeMatch = Select-String -Path $logFile -Pattern "Tempo DyLin baseline: (\d+)s"
+                    $coverupTimeMatch = Select-String -Path $logFile -Pattern "Tempo DyLin \+ CoverUp: (\d+)s"
+                    
+                    $baseline_vuln = if ($baselineVulnMatch) { [int]$baselineVulnMatch.Matches[0].Groups[1].Value } else { 0 }
+                    $coverup_vuln = if ($coverupVulnMatch) { [int]$coverupVulnMatch.Matches[0].Groups[1].Value } else { 0 }
+                    $delta_vuln = $coverup_vuln - $baseline_vuln
+                    
+                    $baseline_cov = if ($baselineCovMatch) { [double]$baselineCovMatch.Matches[0].Groups[1].Value } else { "N/A" }
+                    $coverup_cov = if ($coverupCovMatch) { [double]$coverupCovMatch.Matches[0].Groups[1].Value } else { "N/A" }
+                    
+                    if ($baseline_cov -ne "N/A" -and $coverup_cov -ne "N/A") {
+                        $delta_cov = [math]::Round($coverup_cov - $baseline_cov, 2)
+                    } else {
+                        $delta_cov = "N/A"
+                    }
+                    
+                    $baseline_time = if ($baselineTimeMatch) { [int]$baselineTimeMatch.Matches[0].Groups[1].Value } else { 0 }
+                    $coverup_time = if ($coverupTimeMatch) { [int]$coverupTimeMatch.Matches[0].Groups[1].Value } else { 0 }
+                    
+                    # Contar testes gerados
+                    $generatedTests = (Select-String -Path $logFile -Pattern "test_coverup_\d+\.py" | Measure-Object).Count
+                    
+                    $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+                    
+                    $csvLine = "$currentRepo,$repoName,$replica,$baseline_vuln,$coverup_vuln,$delta_vuln,$baseline_cov,$coverup_cov,$delta_cov,$baseline_time,$coverup_time,$generatedTests,$timestamp,true"
+                    
+                    Write-Host "  Vulnerabilidades: $baseline_vuln -> $coverup_vuln (Delta: $delta_vuln)" -ForegroundColor Cyan
+                    if ($baseline_cov -ne "N/A") {
+                        Write-Host "  Cobertura: $baseline_cov% -> $coverup_cov% (Delta: $delta_cov%)" -ForegroundColor Cyan
+                    }
+                    
+                } else {
+                    # Falha ao extrair dados
+                    $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+                    $csvLine = "$currentRepo,$repoName,$replica,0,0,0,N/A,N/A,N/A,0,0,0,$timestamp,false"
+                    Write-Host "  ⚠️  Não foi possível extrair métricas do log" -ForegroundColor Yellow
+                }
+                
+                # Adicionar ao CSV consolidado
+                $csvLine | Out-File -FilePath $ConsolidatedCSV -Append -Encoding UTF8
+                
+            } else {
+                Write-Host "  ❌ Falhou com código de saída $exitCode" -ForegroundColor Red
+                $failCount++
+                
+                $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+                $csvLine = "$currentRepo,$repoName,$replica,0,0,0,N/A,N/A,N/A,0,0,0,$timestamp,false"
+                $csvLine | Out-File -FilePath $ConsolidatedCSV -Append -Encoding UTF8
+            }
+            
+        }
+        catch {
+            Write-Host "  ❌ Erro na execução: $_" -ForegroundColor Red
+            $failCount++
+            
+            $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+            $csvLine = "$currentRepo,$repoName,$replica,0,0,0,N/A,N/A,N/A,0,0,0,$timestamp,false"
+            $csvLine | Out-File -FilePath $ConsolidatedCSV -Append -Encoding UTF8
+        }
+    }
+    
+    Write-Host ""
+}
+
+# Gerar estatísticas finais
+Write-Host ""
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host "  RESULTADOS FINAIS" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "✅ Experimentos bem-sucedidos: $successCount" -ForegroundColor Green
+Write-Host "❌ Experimentos falhados: $failCount" -ForegroundColor Red
+Write-Host "📊 Total de execuções: $($successCount + $failCount)" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "📁 Resultados salvos em:" -ForegroundColor Green
+Write-Host "  - $ConsolidatedCSV" -ForegroundColor Gray
+Write-Host "  - $LogDir" -ForegroundColor Gray
+Write-Host ""
+
+# Criar relatório de estatísticas agregadas
+Write-Host "📊 Gerando estatísticas agregadas..." -ForegroundColor Yellow
+
+$data = Import-Csv $ConsolidatedCSV | Where-Object { $_.success -eq "true" }
+
+if ($data.Count -gt 0) {
+    # Calcular estatísticas por repositório
+    $statsHeaders = "repo_name,mean_baseline_vuln,mean_coverup_vuln,mean_delta_vuln,mean_baseline_cov,mean_coverup_cov,mean_delta_cov,total_replicas,success_rate"
+    $statsHeaders | Out-File -FilePath $SummaryCSV -Encoding UTF8
+    
+    $data | Group-Object repo_name | ForEach-Object {
+        $repoData = $_.Group
+        $repoName = $_.Name
+        
+        $meanBaselineVuln = ($repoData | Measure-Object -Property baseline_vulnerabilities -Average).Average
+        $meanCoverupVuln = ($repoData | Measure-Object -Property coverup_vulnerabilities -Average).Average
+        $meanDeltaVuln = ($repoData | Measure-Object -Property delta_vulnerabilities -Average).Average
+        
+        $validCov = $repoData | Where-Object { $_.baseline_coverage -ne "N/A" -and $_.coverup_coverage -ne "N/A" }
+        if ($validCov.Count -gt 0) {
+            $meanBaselineCov = [math]::Round(($validCov | Measure-Object -Property baseline_coverage -Average).Average, 2)
+            $meanCoverupCov = [math]::Round(($validCov | Measure-Object -Property coverup_coverage -Average).Average, 2)
+            $meanDeltaCov = [math]::Round(($validCov | Measure-Object -Property delta_coverage -Average).Average, 2)
+        } else {
+            $meanBaselineCov = "N/A"
+            $meanCoverupCov = "N/A"
+            $meanDeltaCov = "N/A"
+        }
+        
+        $totalReplicas = $repoData.Count
+        $successRate = [math]::Round(($repoData | Where-Object { $_.success -eq "true" }).Count / $totalReplicas * 100, 1)
+        
+        $statsLine = "$repoName,$meanBaselineVuln,$meanCoverupVuln,$meanDeltaVuln,$meanBaselineCov,$meanCoverupCov,$meanDeltaCov,$totalReplicas,$successRate"
+        $statsLine | Out-File -FilePath $SummaryCSV -Append -Encoding UTF8
+    }
+    
+    Write-Host "  ✅ Estatísticas salvas em: $SummaryCSV" -ForegroundColor Green
+} else {
+    Write-Host "  ⚠️  Nenhum dado válido para gerar estatísticas" -ForegroundColor Yellow
+}
+
+Write-Host ""
+Write-Host "🎉 Execução em lote concluída!" -ForegroundColor Green
+Write-Host ""

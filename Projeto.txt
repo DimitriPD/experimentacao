@@ -1,0 +1,781 @@
+﻿DyLin e Coverup - Dupla dinâmica poderosa mega blaster para Python
+Camila Delarosa, Dimitri Prudente Delinski e Luis Otavio Silva Santos
+Experimentação em Engenharia de Software
+
+Nossa ideia é fazer um experimento que utilize este experimento - DyLin: Um Linter Dinâmico para Python. Onde iremos pegar nossa proposta de replicação mas com algumas alterações pois sera um novo experimento e não uma replicação fiel.
+No experimento original ele utilizou mais de 37 projetos do github público. Nosso experimento vai ser aplicado em 30 projetos publicos que encontrarmos, porém nossa ideia é fazer (intervencao (executar dylin), execução, intervenção (executar dylin com coverup) e execucao. Comparar o repositório com ele mesmo. Onde nossa hipótese diz que iremos encontrar mais vulnerabilidades com a aplicaco do coverup do que o dylon sozinho.
+Selecionamos projetos de tamanho próximo,e quantidade de testes próximos, mas não é um impeditivo caso fuja do padrão, pois eles não precisam ter relação, sendo que o experimente vai ser dele com ele mesmo.
+Os testes são realizados pelos 3 pesquisadores.
+Precisamos definir os seguintes tópicos do nosso experimento, considere o material base para nos ajudar a escrever:
+Problema e motivação (contexto prático).
+Escopo (Wohlin):
+Objetos: o que será estudado (e.g., “commits em repositórios”, “tarefas de refatoração”, “execuções de testes unitários”).
+Propósito: avaliar/explicar/comparar/validar.
+Foco: qual qualidade/efeito (defeitos, tempo, cobertura, esforço, satisfação).
+Perspectiva: de quem (dev júnior/sênior, equipe, gerente).
+Contexto: ambiente (curso, empresa parceira, projeto open-source, laboratório).
+Hipótese de pesquisa (teórica): relação esperada entre fatores (ex.: “Uso de linters + revisão automatizada reduz defeitos introduzidos por commit”).
+Desenho: A/B, crossover, blocos, within/between-subjects, réplica…
+Objetos: quais artefatos/tarefas/cenários serão empregados (ex.: 3 issues de complexidade crescente).
+Tratamentos: condição controle vs. condição tecnológica (ex.: sem IA vs. com IA).
+Quantidade de testes:
+Mais determinístico (ex.: tempo de execução de script padronizado) → menos repetições podem bastar; priorize controle rígido de ambiente.
+Menos determinístico/alto ruído (ex.: desempenho humano em tarefa criativa) → mais repetições/participantes e/ou desenho within-subjects para reduzir variância entre sujeitos.
+Justificativa da quantidade de testes com base em trabalhos relacionados (ex.: tamanhos amostrais similares e efeito esperado).
+Procedimento detalhado passo-a-passo do teste com guias de execução.
+
+
+
+Artigo
+Contribuição-chave para o protocolo DyLin + CoverUp
+An Empirical Study of Unit Test Generation with LLMs
+Base metodológica para uso de LLMs e métricas de robustez de teste.
+Automated Unit Test Improvement using LLMs (Meta)
+Modelo de avaliação com filtros de qualidade e garantia de não regressão — inspira seu procedimento e métricas.
+Advancing Code Coverage (TELPA)
+Evidência empírica de ganho de cobertura com integração LLM + análise de programa; estrutura experimental análoga.
+Guidelines for GUI Testing Maintenance (Linter)
+Fundamenta taxonomia de “smells” e avaliação manual de achados — útil para validar detecções do DyLin.
+Enhancing Software Quality (Python/ML)
+Justifica a amostragem e seleção de repositórios Python comparáveis.
+
+
+
+
+RASCUNHOS - NOTEBOOK LM
+A sua proposta envolve uma replicação diferenciada do estudo DyLin, complementando a análise dinâmica de linting com a capacidade de geração de testes do CoverUp, um gerador de testes baseado em Large Language Models (LLMs). Este tipo de replicação é justificado quando se busca superar uma limitação ou risco à validade do estudo original, como o baixo alcance do DyLin em caminhos de código pouco exercitados pelas suítes de testes existentes.
+A seguir, apresento a definição dos tópicos solicitados para descrever formalmente o seu experimento, baseando-me nos princípios de experimentação em Engenharia de Software:
+
+Desenho do Experimento (Design)
+O desenho mais apropriado é o Dentro-dos-Sujeitos (Within-Subjects), também conhecido como Crossover ou de Medidas Repetidas.
+Within-Subjects: Neste desenho, cada "sujeito" ou unidade de análise (neste caso, cada um dos 30 projetos/repositórios) é exposto a todos os tratamentos. O objetivo é comparar o desempenho de cada repositório consigo mesmo sob diferentes condições (DyLin isolado vs. DyLin + CoverUp), o que é coerente com o seu objetivo.
+Vantagem: O desenho within-subjects é crucial em experimentos com alto ruído ou variabilidade (como tarefas humanas ou ambientes complexos), pois reduz a variabilidade de fatores não controlados entre os grupos (como a experiência inerente, tamanho ou arquitetura de cada repositório).
+Sequência e Risco: Uma vez que os tratamentos são aplicados em sequência (DyLin isolado, seguido por DyLin + CoverUp), trata-se de um desenho do tipo Crossover.
+Risco (Ordem/Maturação): O principal risco em estudos sequenciais é o efeito de ordem (sequencing effect). No seu caso, a Condição Controle (DyLin com testes existentes) sempre precede a Condição Tecnológica (DyLin com CoverUp). Contudo, este risco é mitigado pelo fato de que o segundo tratamento (CoverUp) introduz um artefato novo (os testes de alta cobertura), que é projetado para explorar caminhos não alcançados pelo primeiro tratamento, o que é o objetivo da hipótese.
+Réplica Modificada: Trata-se de uma Replicação Diferenciada, pois o desenho modifica o estudo original (que era principalmente um estudo observacional/de caso em múltiplos objetos) para um experimento controlado que introduz uma nova tecnologia (CoverUp) para resolver uma limitação do DyLin (a dependência da qualidade da suíte de testes existente).
+Objetos (Artefatos, Tarefas ou Cenários)
+O objeto de estudo é a entidade sobre a qual a experimentação é conduzida.
+Entidades/Objetos de Estudo: Os 30 projetos públicos de código Python selecionados. O DyLin original utilizou 37 projetos públicos. É importante que estes projetos sejam bem caracterizados em termos de domínio, tamanho e suíte de testes existente, para avaliar a validade externa.
+Artefatos de Intervenção (Manipulados):
+Suítes de Testes Existentes ($T_{existente}$): Utilizadas na condição DyLin isolado (Execução 1).
+Suítes de Testes Aprimoradas ($T_{coverup}$): Geradas e anexadas pelo CoverUp, visando alta cobertura de código, utilizadas na condição DyLin + CoverUp (Execução 2).
+Código-Fonte: Módulos e funções Python nos 30 projetos, que são os alvos da análise DyLin e da geração de testes CoverUp.
+O DyLin verifica anti-padrões de programação, que se manifestam apenas em tempo de execução. A diferença entre os dois tratamentos reside na cobertura de código alcançada pelas suítes de testes, o que, por sua vez, expõe o DyLin a mais caminhos de execução para detecção de problemas.
+Tratamentos
+O fator independente manipulado é a metodologia de teste utilizada para alimentar o linter dinâmico (DyLin). Os tratamentos são os diferentes níveis desse fator:
+Condição
+Tratamento (Valor do Fator Independente)
+Descrição
+Controle (C1)
+DyLin (isolado)
+Execução do DyLin usando apenas a suíte de testes existente ($T_{existente}$) do repositório. Este é o baseline.
+Tecnológica (C2)
+DyLin + CoverUp
+Execução do DyLin usando a suíte de testes aprimorada ($T_{coverup}$), que combina $T_{existente}$ com testes gerados pelo CoverUp.
+
+A Variável Dependente (Efeito) é o Número de Vulnerabilidades/Problemas Únicos Encontrados pelo DyLin em cada condição. A hipótese é que C2 > C1. Esta variável dependente é uma medida de Razão, pois possui um zero absoluto (zero vulnerabilidades) e permite comparações de proporções.
+Quantidade de Testes e Justificativa da Amostra
+Justificativa da Amostra (30 Projetos)
+A amostra de 30 projetos é justificada por ser comparável em magnitude aos 37 projetos do estudo DyLin original. Basear-se em trabalhos relacionados e considerar tamanhos amostrais semelhantes é uma prática importante ao planejar experimentos em Engenharia de Software.
+Além disso, a DyLin original encontrou 48 verdadeiros positivos (TPs) em 68 avisos em todos os seus datasets, incluindo os 37 projetos de GitHub.
+Embora o número $N=30$ seja relativamente pequeno para garantir validade de conclusão (o que é uma ameaça comum a experimentos com amostras limitadas), a adoção do desenho within-subjects mitiga o impacto do tamanho da amostra (reduzindo a variância e aumentando o poder estatístico na comparação pareada).
+Quantidade de "Testes" (Repetições)
+Neste contexto, "quantidade de testes" refere-se a três aspectos:
+Tamanho da Amostra (N=30): Já definido e justificado acima.
+Repetições da Condição (Within-Subjects): Cada projeto é testado duas vezes (DyLin isolado e DyLin com CoverUp). Como a comparação é feita de forma pareada (comparando $DyLin_{Projeto_X}$ com $DyLin+CoverUp_{Projeto_X}$), a necessidade de um grande número de repetições externas é reduzida.
+Repetições de Execução do DyLin: O DyLin é um linter dinâmico que opera sobre a execução do programa.
+Experimentos menos determinísticos ou com alto ruído (como os que envolvem tarefas humanas ou a natureza dinâmica do DyLin e LLMs/CoverUp) se beneficiam de um desenho within-subjects para reduzir a variabilidade.
+Para os testes mais determinísticos (como a taxa de sucesso do DyLin, dado um conjunto fixo de código a ser coberto), poucas repetições podem ser suficientes, desde que o ambiente seja rigorosamente controlado.
+Recomenda-se rodar o DyLin em um ambiente padronizado (por exemplo, usando containers Docker ou máquinas virtuais) para os 30 projetos em ambas as condições, para controlar o efeito do ambiente e garantir a reprodutibilidade.
+Procedimento Detalhado (Passo a Passo)
+O processo deve seguir os passos de Operação de um experimento: Preparação, Execução e Validação de Dados.
+Fase 1: Preparação e Planejamento
+Definição do Escopo e Instrumentação: Formalizar a hipótese e as métricas. Assegurar que os artefatos de medição (coleta de dados do DyLin e CoverUp) estejam prontos.
+Seleção e Caracterização dos Objetos: Selecionar os 30 projetos públicos, garantindo características de tamanho e quantidade de testes existentes semelhantes, conforme planejado. Caracterizar cada projeto (por exemplo, tipo de aplicação, linguagem, linhas de código - LOC, cobertura de testes inicial).
+Preparação do Ambiente: Configurar o ambiente de execução padronizado (por exemplo, via Docker) com o DyLin, o CoverUp e todas as dependências necessárias para os 30 projetos, para mitigar ameaças à validade interna (random irrelevancies in experimental setting).
+Treinamento dos Pesquisadores (Sujeitos): Os três pesquisadores (sujeitos) devem ser treinados e familiarizados com a operação do DyLin e do CoverUp, seguindo diretrizes (guias de execução).
+Fase 2: Operação – Condição Controle (DyLin Isolado)
+Intervenção C1 (DyLin): Executar o DyLin em cada um dos 30 projetos, utilizando apenas as suítes de testes existentes ($T_{existente}$). O DyLin reportará os problemas encontrados durante a execução dessa suíte.
+Execução e Coleta E1: Para cada projeto, registrar as métricas principais (Variável Dependente):
+$V_{DyLin}$: Número de vulnerabilidades/problemas únicos detectados pelo DyLin.
+$C_{existente}$: Cobertura de código alcançada por $T_{existente}$ (métrica externa, razão).
+$T_{exec1}$: Tempo de execução total (para calcular a sobrecarga, se for métrica secundária).
+Fase 3: Operação – Condição Tecnológica (DyLin + CoverUp)
+Geração de Testes (CoverUp): Aplicar o CoverUp sequencialmente a cada um dos 30 projetos (após a Execução 1). O CoverUp utiliza modelos de linguagem (LLMs) para gerar testes focados em linhas e branches não cobertos por $T_{existente}$. A saída é $T_{coverup}$.
+Intervenção C2 (DyLin + CoverUp): Executar o DyLin em cada um dos 30 projetos, utilizando a suíte de testes aprimorada ($T_{coverup}$).
+Execução e Coleta E2: Para cada projeto, registrar as métricas principais:
+$V_{CoverUp}$: Número de vulnerabilidades/problemas únicos detectados pelo DyLin usando $T_{coverup}$.
+$C_{coverup}$: Cobertura de código alcançada por $T_{coverup}$ (espera-se ser maior que $C_{existente}$).
+$T_{exec2}$: Tempo de execução total.
+Fase 4: Análise e Interpretação
+Validação dos Dados: Os dados coletados devem ser verificados quanto à completude e anomalias (outliers), especialmente em $T_{exec1}$ e $T_{exec2}$, pois o DyLin impõe uma sobrecarga de runtime de 6x em média.
+Análise Estatística: Comparar $V_{DyLin}$ vs. $V_{CoverUp}$ usando testes estatísticos apropriados para amostras pareadas (within-subjects), como o Teste t pareado (Paired t-test) (se a distribuição for normal) ou o Teste Wilcoxon (Wilcoxon signed-rank test) (alternativa não paramétrica).
+Conclusão: Rejeitar ou não a hipótese nula ($H_0$: não há diferença significativa entre DyLin isolado e DyLin + CoverUp na detecção de vulnerabilidades). A hipótese alternativa ($H_1$) de vocês é unilateral: $H_1$: $V_{CoverUp} > V_{DyLin}$.
+A inclusão dos três pesquisadores na condução dos testes pode ser utilizada para garantir a confiabilidade dos resultados através da revisão por pares dos dados brutos ou para balancear a execução (distribuindo os 30 projetos entre eles). Contudo, como o experimento é focado na tecnologia (DyLin e CoverUp) e não nas pessoas, o papel dos pesquisadores deve ser o de garantir a rigorosa aplicação do protocolo (operacionalização rigorosa).
+
+RASCUNHO - GEPETO
+Perfeito — abaixo está a versão completa e melhorada do protocolo experimental (pronta para você usar/colocar no repositório). Integrei as decisões metodológicas e justificativas com base nos artigos que anexou (mencionados nas passagens relevantes). Usei linguagem direta para fácil leitura por avaliadores e para execução por sua equipe (3 pesquisadoras).
+Protocolo experimental — DyLin (Linter Dinâmico para Python) + CoverUp
+
+0. Resumo executivo
+Objetivo: avaliar se DyLin + CoverUp (tratamento combinado) detecta mais vulnerabilidades / problemas em projetos Python do que DyLin isolado.
+ Desenho: crossover within-subjects onde 30 repositórios públicos serão executados em duas condições (DyLin; DyLin + CoverUp). Cada execução será reproduzida 3 vezes independentes (uma por pesquisadora). Métrica primária: número de vulnerabilidades detectadas por execução. Referências metodológicas e técnicas: TestGen-LLM (garantias e filtros para LLMs) e TELPA (análise de programa + LLMs para alcançar ramos difíceis) — usados para justificar filtragem, prompts/feedback e métricas de cobertura.
+
+1. Problema e motivação (contexto prático)
+Detecção dinâmica de vulnerabilidades em código Python ainda perde sinais por limitações de cobertura, objetos complexos e dependências interprocedurais — especialmente quando se depende unicamente de instrumentação dinâmica; combinar um linter dinâmico (DyLin) com um método de coverage-driven test augmentation (CoverUp) pode aumentar a exposição de comportamentos inseguros. Resultados práticos esperados: (a) melhor detecção de falhas de segurança/bugs relevantes; (b) recomendações operacionais para integração de pipelines de análise em CI; (c) replicabilidade experimental (publicação de artefatos). Os estudos TestGen-LLM (filtros/garantias) e TELPA (prompting + análise de programa) oferecem evidências práticas de como integrar LLMs e filtros para obter resultados verificáveis em escala.
+
+2. Escopo (Wohlin) — dimensões
+Objetos: estados do repositório (commit alvo), execuções da suíte de teste instrumentada, artefatos gerados por DyLin e relatórios do CoverUp (logs, JSONs de findings, cobertura).
+
+
+Propósito: comparar (avaliar) o impacto do CoverUp quando combinado com DyLin — medir ganho em detecções e cobertura.
+
+
+Foco (qualidade/efeito): número de vulnerabilidades detectadas, tipos de vulnerabilidade, branch/line coverage, tempo de execução, consumo de recursos, taxa de falsos positivos (amostra manual).
+
+
+Perspectiva: pesquisadoras/avaliadores da ferramenta e mantenedores de projetos open-source (stakeholders interessados em adoção prática).
+
+
+Contexto: repositórios open-source Python (30), execuções em ambiente controlado (Docker), três pesquisadoras executando e registrando metadados.
+
+
+
+3. Hipótese de pesquisa (teórica)
+H₀ (nula): Não há diferença no número de vulnerabilidades detectadas entre DyLin e DyLin + CoverUp (por repositório).
+H₁ (alternativa): DyLin + CoverUp identifica mais vulnerabilidades por repositório do que DyLin isoladamente.
+(hipótese primária formulada para teste pareado; hipóteses secundárias dividirão por tipo de vuln e por tamanho do repositório).
+
+4. Desenho experimental
+Tipo: Within-subjects crossover (cada repositório é submetido a ambas as condições).
+
+
+Ordem / Randomização: Para evitar efeitos de ordem, a ordem será randomizada por repositório com bloqueio balanceado: metade dos repositórios roda primeiro DyLin → DyLin+CoverUp; a outra metade roda primeiro DyLin+CoverUp → DyLin. Sementes de randomização serão registradas e publicadas.
+
+
+Mitigação de efeito de ordem: entre condições restaura-se o estado (checkout do mesmo commit, limpeza de artefatos, reinicialização do container), e removem-se caches/instrumentações anteriores.
+
+
+Justificativa: crossover aumenta poder estatístico porque cada repositório serve como seu próprio controle (reduz variância entre objetos).
+
+
+
+5. Objetos experimentais (detalhamento por repositório)
+Critérios de seleção (incluir no protocolo e registrar):
+
+
+Repositórios públicos em Python (GitHub).
+
+
+LOC entre X e Y (definir faixa para similaridade; ex.: 5k–200k LOC) — ajuste conforme disponibilidade.
+
+
+Possuem uma suíte de testes (pytest/unittest) ou scripts exercitáveis; número de testes dentro de faixa (evitar extremos).
+
+
+Mínimo de N commits / atividade razoável (evitar forks abandonados).
+
+
+Sem dependências proprietárias intransponíveis (tudo deve rodar em Docker).
+
+
+Documentar: nome do repositório, commit-hash alvo, LOC, número de testes, tempo de build local, dependências. (esse procedimento de seleção e justificação se apoia em trabalhos que usam amostras 20–40 projetos para estudos de ferramentas).
+
+
+Cenários por repositório: executar toda a suíte de testes; executar scripts de exemplo (se existirem); rodar testes gerados/alterados pelo CoverUp (quando aplicável). Defina pelo menos 2 cenários de validação: (S1) execução padrão da suíte; (S2) execução com inputs/fixtures adicionais fornecidos pelo CoverUp.
+
+
+
+6. Tratamentos (condições)
+Condição controle (C): DyLin configurado em sua configuração padrão (documentar versão e parâmetros). Registrar: versão DyLin, flags, tempo limite por execução.
+
+
+Condição experimental (E): DyLin + CoverUp — procedimento: executar DyLin, depois executar CoverUp (que usa cobertura para gerar/alterar testes ou inputs) e re-executar DyLin instrumentado com novos artefatos; documentar versão do CoverUp, parâmetros, LLMs (se aplicável) e filtros. (Versões e parâmetros exatos deverão ser publicados).
+
+
+Ordem: conforme randomização do desenho crossover.
+
+
+Observação operacional: siga abordagem de Assured LLMSE — filtre/descartar saídas que não compilam, testes que são flaky, e somente aceite artefatos que provem melhorar cobertura ou produzir signals relevantes (inspirado por TestGen-LLM).
+
+
+
+7. Quantidade de repetições / amostragem
+Repositórios: 30 (within-subjects). Justificativa: semelhante a trabalhos comparáveis que usam 20–40 projetos para avaliação de ferramentas de análise e geração de testes; within-subjects reduz variância entre objetos.
+
+
+Repetições por condição: 3 execuções independentes (cada uma conduzida por pesquisadora diferente) para mitigar variabilidade humana, ruído de ambiente e flakiness. Cada execução fará todo o pipeline (limpeza → execução tratamento → coleta).
+
+
+Repetições internas: para métricas instáveis (ex.: flakiness), executar cada teste gerado 5 vezes para detectar flakiness (seguindo práticas do TestGen-LLM).
+
+
+
+8. Justificativa da quantidade de testes
+Within-subjects com 30 objetos e 3 repetições fornece poder razoável para detectar efeitos médios; trabalhos como TELPA e estudos de LLMs usaram 20–30 projetos (TELPA: 27) para demonstrar melhorias de cobertura relevantes. O desenho reduz variância entre projetos — tornando 30 suficiente para efeito prático e viabilidade operacional.
+
+
+
+9. Procedimento detalhado (passo a passo reprodutível)
+Para cada repositório (repita para cada réplica/pesquisadora):
+Preparação ambiente
+
+
+Usar imagem Docker padronizada (Dockerfile público); registrar versões de Python, DyLin, CoverUp, ferramentas de coverage (coverage.py), e seeds. Publicar Dockerfile e compose/scripts.
+
+
+Clonar e check-out
+
+
+git clone <repo>; git checkout <commit-hash> (commit alvo registrado).
+
+
+Limpeza
+
+
+Remover artefatos (.pyc, .tox, venv), apagar caches de coverage, reiniciar container.
+
+
+Instalar dependências
+
+
+pip install -r requirements.txt (usar pip isolado em venv dentro do container). Registrar logs de instalação.
+
+
+Baseline: executar DyLin
+
+
+Rodar DyLin (config padrão); coletar: stdout/stderr, JSON de findings, cobertura inicial (coverage.py), tempo (wall-clock, CPU), recursos (memória máxima). Salvar artefatos em pasta com timestamp e metadados.
+
+
+Restaurar estado
+
+
+Git reset / checkout do mesmo commit; garantir ambiente limpo.
+
+
+Executar DyLin + CoverUp
+
+
+Ativar pipeline CoverUp (documentar versão); CoverUp gera/transforma testes ou inputs, insere artefatos em repositório de trabalho; executar DyLin novamente; coletar os mesmos artefatos (findings, cobertura, tempos, recursos).
+
+
+Validação de artefatos
+
+
+Filtrar: descartar testes/artefatos que não compilam, ou geram flakiness (teste executado 5x; se falhar em qualquer execução => flakey/descartar). Manter somente artefatos que cumprem os filtros, tal como TestGen-LLM recomenda.
+
+
+Repetir conforme randomização
+
+
+Se a ordem for invertida, seguir as mesmas etapas com a ordem oposta; garantir seeds e logs de randomização.
+
+
+Armazenar outputs
+
+
+Centralizar em repositório de resultados: results/<repo>/<commit>/<replica>/<condition>/ com JSONs e CSVs (padronizados). Publicar dataset bruto e scripts de análise.
+
+
+
+10. Métricas e coleta de dados
+Métrica primária
+VulnsDetected: número de vulnerabilidades / findings únicos reportados por execução (padronizar o que conta como "vulnerabilidade", ex.: classes de findings do DyLin).
+
+
+Métricas secundárias
+CoverageLine / CoverageBranch: cobertura antes/depois; delta cobertura após tratamento.
+
+
+TypesOfFindings: taxonomia de tipos (ex.: injection, unsafe deserialization, bad crypto, etc.).
+
+
+TimeWall e CPUTime: tempo de execução por condição.
+
+
+PeakMemory: consumo pico de RAM.
+
+
+OverlapRate: sobreposição de findings entre condições (Jaccard).
+
+
+FalsePositiveEstimate: taxa estimada de falso positivo (via validação manual de uma amostra estratificada por tipo/tamanho — use heurística do GUI-linter para classificar smells e priorizar amostra).
+
+
+FlakyTestsRate: proporcional de testes gerados que são flaky (executados 5x).
+
+
+Formato de saída
+CSV/JSON por execução contendo: repo, commit, condição, replica, VulnsDetected, CoverageBefore, CoverageAfter, TimeWall, PeakMemory, artifacts paths, seed_randomization, logs. Dados agregados prontos para análise.
+
+
+
+11. Análise estatística (planejada)
+Teste primário: comparação pareada (por repositório) do VulnsDetected entre condições.
+
+
+Se distribuição próxima da normal: paired t-test.
+
+
+Caso contrário: Wilcoxon signed-rank test (não-paramétrico).
+
+
+Estimativa de efeito: reportar média das diferenças, CI 95% e tamanho do efeito (Cohen’s d para dados normais ou r para Wilcoxon).
+
+
+Correções / subanálises: correção para múltiplas comparações (quando testar múltiplas métricas) — p.ex. Benjamini-Hochberg para controlar FDR.
+
+
+Análises secundárias: regressões (mixed-effects) com VulnsDetected como dependente, condição como fator fixo e repositório como efeito aleatório; incluir covariáveis (LOC, número de testes, idade do projeto).
+
+
+Subgrupos: análise por tamanho do repositório (pequeno/medio/grande), por presença/ausência de testes robustos, por tipo de findings.
+
+
+Validade estatística: relatório de suposições (normalidade, outliers), gráficos (boxplots, violin) e testes de sensibilidade (excluir outliers).
+
+
+Reprodutibilidade: publicar scripts R/Python (notebooks) com a pipeline de análise.
+
+
+Referências metodológicas sobre testes pareados, amostragens em estudos de ferramentas e filtragem de LLM outputs: TELPA e TestGen-LLM.
+
+12. Ameaças à validade e mitigação
+Interna
+Flakiness / nondeterminismo: mitigar com re-execução (5x), isolamento em container, e logs completos.
+
+
+Efeito ordem: randomização e restauração de estado entre condições.
+
+
+Configuração de ferramentas: documentar versões, parâmetros, seeds, publicar Dockerfile.
+
+
+Externa
+Generalização para outros projetos / linguagens: estudo em Python; discutir extensão para Java (TELPA fez adaptação para Java). Publicar limitações.
+
+
+Construtiva
+Definição de “vulnerabilidade”: risco de viés na classificação; mitigar definindo taxonomia clara e amostra de validação manual (3 avaliadores / consenso). Use taxonomias de test smells / code smells como apoio para categorização.
+
+
+Conclusão
+Ameaça de conclusão (causalidade): controlar por within-subjects e análise pareada; relatar limitações e possíveis confounders.
+
+
+
+13. Reprodutibilidade e transparência
+Publicar, no repositório público (ex.: GitHub + Zenodo snapshot):
+Dockerfile e imagem base; scripts de orquestração.
+
+
+Lista dos 30 repositórios + commit-hashes.
+
+
+Scripts de execução automatizados (ansible/make/bash).
+
+
+Logs e artefatos brutos (results folder) e o pipeline de análise (notebooks, scripts).
+
+
+Seeds de randomização e configuração completa (DyLin, CoverUp, versões de dependências).
+
+
+Política de ética (ver abaixo).
+
+
+Esse compromisso segue práticas descritas em TELPA e em relatórios industriais como TestGen-LLM (garantir evidências e filtros).
+
+Observações operacionais finais (manter no protocolo)
+Registre versões exatas do DyLin e CoverUp (e quaisquer LLMs usados), parâmetros de execução e tempo-limite por etapa.
+
+
+Critérios de seleção dos 30 repositórios: documentar métricas (LOC, nº testes, atividade) e razões de inclusão/exclusão. Use heurísticas descritas em estudos de code smell para definir limiares.
+
+
+Ética: não modificar histórico dos repositórios; não criar PRs sem consentimento; ao publicar findings que indiquem vulnerabilidades graves, seguir política responsável (contato privado aos mantenedores antes de divulgação pública).
+
+
+Validação manual: selecione amostra estratificada de findings para inspeção humana (3 avaliadores; consenso); relatar taxa de falsos positivos. Guias de linting/test-smell ajudam a priorizar amostragem.
+
+
+
+Plano de entrega (artefatos que você receberá / colocará no repositório)
+protocol.md (este documento).
+
+
+Dockerfile + run_pipeline.sh (scripts para replicação).
+
+
+selection.csv (lista dos 30 repositórios + metadata).
+
+
+results/ com JSON/CSV de todas execuções.
+
+
+analysis.ipynb (notebook com toda a análise estatística e figuras).
+
+
+validation/ (amostras de findings e rótulos humanos).
+
+
+
+Referências (artigos anexados — usados na fundamentação)
+TestGen-LLM — Automated Unit Test Improvement using Large Language Models (Meta): uso de filtros (build, passes, non-flaky) e garantias de melhoria; inspiração para filtrar saídas de CoverUp.
+
+
+TELPA — Advancing Code Coverage: Incorporating Program Analysis with Large Language Models: técnica de análise de programa + prompting para alcançar ramos difíceis; justifica etapas de análise e uso de contra-exemplos/feedback.
+
+
+An Empirical Study of Unit Test Generation with LLMs: estudo empírico sobre prompting e comparação de LLMs — guia sobre métricas/avaliação e escolha de prompts.
+
+
+Guidelines for GUI Testing Maintenance — A Linter for Test Smell Detection: taxonomia de test smells, validação de linter estático e procedimentos para amostragem manual/validação.
+
+
+Enhancing Software Quality — Python Code Smell Detection using ML: justificativa para critérios de seleção de repositórios e extração de métricas de código (LOC, smells).
+
+
+
+Se quiser, eu já:
+(A) gero o README / script run_pipeline.sh com comandos concretos para as etapas 1–9; ou
+
+
+(B) faço o mapeamento seção-a-seção (1–13) indicando exatamente onde cada trecho dos artigos suporta cada ponto (trechos citados com páginas).
+
+
+Qual prefere que eu gere agora?
+
+
+ENTREGA 3 E 4 GEPETO
+
+🧪 Experimento DyLin + CoverUp — Especificação Operacional Completa
+
+1. Hipótese de Pesquisa (Teórica)
+Hipótese central:
+ A integração do gerador de testes CoverUp com o linter dinâmico DyLin aumenta significativamente a detecção de anti-padrões e falhas reais (verdadeiros positivos) em programas Python, em comparação ao uso do DyLin isoladamente com suítes de teste originais.
+Justificativa teórica:
+ O estudo original de DyLin (Martins et al., 2023) demonstrou que um linter dinâmico baseado em execução pode alcançar 70,6% de precisão e 59,9% de cobertura média ao detectar problemas em código Python. No entanto, a eficácia do DyLin depende fortemente da cobertura dos testes fornecidos.
+ O CoverUp (Pereira et al., 2024) é uma ferramenta de geração automática de testes que utiliza LLMs e análise estática para aumentar a cobertura de linha e branch, chegando a 80–89% de cobertura em benchmarks reais.
+ A literatura sobre qualidade de software (por exemplo, Zhang et al., 2019; Pham et al., 2021) reforça que o aumento da cobertura de execução tende a ampliar a detecção de defeitos e reduzir falsos negativos em análises dinâmicas.
+Portanto, espera-se que a combinação DyLin + CoverUp maximize a detecção de problemas reais, ao explorar caminhos de execução não alcançados pelas suítes originais.
+
+2. Especificação Operacional
+2.1 Variável Independente — Configuração de Análise
+Nome: Intervenção de geração de testes
+ Tipo: Categórica (fatorial)
+ Tratamentos experimentais:
+A: DyLin com suítes originais (baseline).
+
+
+B: DyLin com suítes expandidas pelo CoverUp.
+
+
+C: Linters estáticos tradicionais (Pylint / Ruff / Mypy) – grupo de controle adicional.
+
+
+Construto e atributos:
+Modo de geração de testes (CoverUp)
+
+
+Atributos:
+
+
+Meta de cobertura alvo (%) — ex.: 80%.
+
+
+Número de iterações do LLM (n) — número de ciclos de refinamento até convergência.
+
+
+Referência: Pereira et al., 2024, “CoverUp: Large Language Model–based Test Generation for Python”.
+
+
+Profundidade de instrumentação (DyLin)
+
+
+Atributos:
+
+
+Nível de instrumentação: linha / função / módulo.
+
+
+Tempo limite de execução (s) — timeout do DyLin por teste.
+
+
+Referência: Martins et al., 2023, “DyLin: A Dynamic Linter for Python”.
+
+
+Métricas, instrumentos e procedimentos:
+Atributo
+Métrica
+Instrumento
+Procedimento
+Meta de cobertura
+% de linhas cobertas (linha+branch)
+coverage.py / relatório do CoverUp
+Executar CoverUp até atingir meta; medir cobertura antes/depois.
+Iterações do LLM
+contagem
+logs do CoverUp
+Coletar número de iterações em log após execução.
+Profundidade de instrumentação
+% de linhas instrumentadas
+saída do DyLin
+Rodar DyLin e registrar cobertura de análise.
+Timeout de execução
+segundos
+scripts CI
+Cronometrar execução por módulo.
+
+
+2.2 Variável Dependente — Eficácia de detecção / qualidade das detecções
+Construto e atributos:
+Detecções corretas (True Positives)
+
+
+Atributos: nº total de avisos, nº de verdadeiros positivos.
+
+
+Métrica: contagem absoluta.
+
+
+Instrumento: relatórios do DyLin + classificação manual 0–4 conforme Martins et al., 2023.
+
+
+Procedimento: dois avaliadores independentes classificam os avisos; divergências resolvidas por consenso.
+
+
+Taxa de verdadeiros positivos (TP rate)
+
+
+Atributos: TP/total de avisos, TP por severidade.
+
+
+Métrica: proporção (%).
+
+
+Instrumento: cálculo automático via script após adjudicação.
+
+
+Cobertura de execução
+
+
+Atributos: cobertura de linha e branch (%).
+
+
+Métrica: percentual.
+
+
+Instrumento: coverage.py.
+
+
+Procedimento: comparar cobertura pré e pós CoverUp.
+
+
+Sobrecarga de execução (overhead)
+
+
+Atributos: tempo total de execução (s), razão vs baseline.
+
+
+Métrica: tempo (s).
+
+
+Instrumento: cronômetro do CI Runner / logs.
+
+
+Procedimento: executar sob as mesmas condições, registrar tempo.
+
+
+Distribuição de severidade das detecções
+
+
+Atributos: categorias 0..4 (sem relevância a muito relevante).
+
+
+Métrica: frequência por categoria.
+
+
+Instrumento: classificação manual conforme guia DyLin.
+
+
+
+3. Piloto Experimental
+Objetivo: validar scripts, medições e classificação antes da execução completa.
+Selecionar 3 projetos representativos (um pequeno, um médio e um ML notebook).
+
+
+Executar pipeline A (baseline) e B (com CoverUp).
+
+
+Verificar:
+
+
+Cobertura mínima atingida (≥80%).
+
+
+Logs parseáveis e tempo de execução aceitável.
+
+
+Concordância entre avaliadores (κ ≥ 0,8).
+
+
+Ajustar scripts e instruções conforme necessidade.
+
+
+Duração estimada: 1 semana (2 dias de preparação, 3 dias de execução, 2 de análise).
+
+4. Hipóteses Operacionais (por métrica)
+Métrica
+Hipótese Nula (H₀)
+Hipótese Alternativa (Hₐ)
+Teste estatístico sugerido
+Nº de verdadeiros positivos (TP_count)
+A mediana de TP_count é igual entre A e B
+A mediana de TP_count é maior com CoverUp
+Wilcoxon pareado (ou t-test pareado se normal)
+Proporção de verdadeiros positivos (TP_rate)
+A proporção de TP é igual entre A e B
+A proporção de TP é maior com CoverUp
+Teste de proporções (z) ou χ²
+Cobertura (%)
+Cobertura média é igual entre A e B
+Cobertura média é maior com CoverUp
+t-test pareado / Wilcoxon
+Tempo de execução
+Tempo médio é igual entre A e B
+Tempo médio aumenta com CoverUp
+t-test pareado / Wilcoxon
+Severidade média
+Distribuição é igual entre A e B
+Distribuição difere significativamente
+Kruskal-Wallis / Mann-Whitney
+
+
+5. Procedimentos Estatísticos
+5.1 Checagem de outliers
+Visualização via boxplots.
+
+
+Identificação: valores fora de [Q1 − 1.5·IQR, Q3 + 1.5·IQR].
+
+
+Tratamento: se forem dados válidos, manter e usar testes não paramétricos; se erro de medição, excluir com justificativa.
+
+
+Teste opcional de Grubbs (para dados normais).
+
+
+5.2 Normalidade
+n < 50: Shapiro–Wilk.
+
+
+n ≥ 50: Kolmogorov–Smirnov ou análise Q–Q plot.
+
+
+Se não normal → testes não paramétricos (Wilcoxon / Mann-Whitney).
+
+
+5.3 Homogeneidade de variâncias
+Teste de Levene.
+
+
+Se violado → usar Welch’s t-test.
+
+
+5.4 Correções para múltiplos testes
+Aplicar Benjamini–Hochberg (FDR) ou Bonferroni, com α = 0,05.
+
+
+5.5 Relato de efeito
+Reportar tamanho de efeito: Cohen’s d (paramétrico) ou Cliff’s delta (não paramétrico).
+
+
+Intervalos de confiança 95%.
+
+
+
+6. Execução e Tabulação
+Pipeline resumido:
+Preparação:
+
+
+Container com Python 3.10, DyLin e CoverUp instalados.
+
+
+Ferramentas auxiliares: coverage.py, pytest, time, pandas, scipy.
+
+
+Tratamento A (baseline):
+
+
+Executar suíte original → extrair cobertura.
+
+
+Rodar DyLin → exportar avisos (CSV).
+
+
+Tratamento B (CoverUp):
+
+
+Rodar CoverUp (meta 80%, N iterações).
+
+
+Executar suíte expandida → extrair nova cobertura.
+
+
+Rodar DyLin → exportar avisos.
+
+
+Adjudicação manual:
+
+
+Classificação 0–4 por dois avaliadores.
+
+
+Consolidar CSV final.
+
+
+Análise:
+
+
+Calcular TP_count, TP_rate, coverage_before/after, tempo.
+
+
+Aplicar testes estatísticos.
+
+
+Gerar gráficos (boxplots, violin plots, correlações).
+
+
+Planilha sugerida:
+project
+treatment
+coverage_before
+coverage_after
+TP_count
+FP_count
+TP_rate
+avg_severity
+exec_time
+coverup_iters
+notes
+
+
+7. Resultado Esperado
+Espera-se que:
+TP_count e TP_rate sejam significativamente maiores com CoverUp (B) do que sem (A);
+
+
+Cobertura de linha/branch aumente em média de 60% → 85%;
+
+
+Sobrecarga de execução seja moderada (≤1,5× baseline);
+
+
+Distribuição de severidade mantenha relevância alta (níveis 2–4).
+
+
+Esses resultados indicariam que o DyLin, quando alimentado por testes gerados pelo CoverUp, detecta mais defeitos reais sem perda significativa de eficiência.
+
